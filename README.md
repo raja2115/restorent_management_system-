@@ -27,6 +27,6 @@ npm run dev
 Enable **Phone** auth in **Supabase Dashboard → Authentication → Providers** and connect an SMS provider (e.g., Twilio, MessageBird, Vonage). Guests can always browse menus and order without signing in.
 
 ## Netlify Deployment
-1. Connect the repository to Netlify (`netlify.toml` is preconfigured with `@netlify/plugin-nextjs`).
-2. Add environment variables from `.env.example` in Netlify Site Settings (set `NEXT_PUBLIC_APP_URL` to your HTTPS Netlify domain and `PAYMENT_MODE=cash_at_counter`).
+1. Connect the repository to Netlify (`netlify.toml` is preconfigured with `@netlify/plugin-nextjs` and scopes `SECRETS_SCAN_OMIT_KEYS` strictly to the three public `NEXT_PUBLIC_*` keys so secrets scanning stays enabled for `SUPABASE_SERVICE_ROLE_KEY` and Razorpay secrets).
+2. Add environment variables from `.env.example` in Netlify Site Settings (set `NEXT_PUBLIC_APP_URL` to your HTTPS Netlify domain and `PAYMENT_MODE=cash_at_counter`). Mark `SUPABASE_SERVICE_ROLE_KEY` (and any Razorpay secret) as **Contains secret values**; leave `NEXT_PUBLIC_*` unmarked as secrets since Next.js inlines them into browser bundles by design.
 3. Deploy and reprint table QR stickers from `/admin/tables` so printed QR codes encode the production domain.
