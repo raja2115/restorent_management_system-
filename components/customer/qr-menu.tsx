@@ -197,7 +197,7 @@ export function QrMenu({ token, menu }: { token: string; menu: TableMenuPayload 
   }
 
   return (
-    <div className="min-h-screen bg-muted pb-28">
+    <div className="min-h-screen bg-muted pb-[calc(11.5rem+env(safe-area-inset-bottom))] sm:pb-28">
       <header className="sticky top-0 z-20 border-b bg-secondary text-secondary-foreground">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-4">
           <div className="min-w-0">
@@ -313,15 +313,18 @@ export function QrMenu({ token, menu }: { token: string; menu: TableMenuPayload 
       </main>
 
       {itemCount > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 p-4 shadow-lg backdrop-blur">
-          <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold">
+        <div
+          data-testid="qr-checkout-bar"
+          className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-2xl border bg-background/95 px-3.5 py-3 shadow-xl backdrop-blur sm:inset-x-0 sm:bottom-0 sm:rounded-none sm:border-x-0 sm:border-b-0 sm:p-4 sm:shadow-lg"
+        >
+          <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 sm:gap-4">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">
                 {itemCount} item{itemCount > 1 ? 's' : ''} &middot; {money(total)}
               </p>
               <p className="text-xs text-muted-foreground">Includes {menu.restaurant.gst_rate}% GST</p>
             </div>
-            <Button size="lg" onClick={() => setCheckoutOpen(true)}>
+            <Button size="lg" className="shrink-0 px-3 sm:px-4" onClick={() => setCheckoutOpen(true)}>
               <ShoppingBag className="size-4" /> Review &amp; order
             </Button>
           </div>
@@ -329,100 +332,101 @@ export function QrMenu({ token, menu }: { token: string; menu: TableMenuPayload 
       )}
 
       <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[calc(100dvh-6rem-env(safe-area-inset-bottom))] flex-col overflow-hidden max-sm:top-[calc(50%-2rem)] sm:max-h-[85dvh] sm:max-w-lg">
+          <DialogHeader className="shrink-0">
             <DialogTitle>Confirm order &middot; Table {menu.table.label}</DialogTitle>
             <DialogDescription>Review your items and send directly to the kitchen.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={placeOrder} className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto overflow-x-hidden pr-0.5">
-            <div className="flex flex-col gap-3">
-              {cartLines.map(({ item, qty, instructions }) => (
-                <div key={item.id} className="flex flex-col gap-2 rounded-lg border p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="font-medium">{item.name}</p>
-                      <p className="text-xs text-muted-foreground">{money(item.price)} each</p>
+          <form onSubmit={placeOrder} className="flex min-h-0 flex-1 flex-col gap-3">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden pr-1 pb-1">
+              <div className="flex flex-col gap-3">
+                {cartLines.map(({ item, qty, instructions }) => (
+                  <div key={item.id} className="flex flex-col gap-2 rounded-lg border p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{item.name}</p>
+                        <p className="text-xs text-muted-foreground">{money(item.price)} each</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button type="button" size="icon-xs" variant="outline" onClick={() => setQty(item.id, -1)}>
+                          <Minus className="size-3" />
+                        </Button>
+                        <span className="w-5 text-center text-sm font-semibold">{qty}</span>
+                        <Button type="button" size="icon-xs" onClick={() => setQty(item.id, 1)}>
+                          <Plus className="size-3" />
+                        </Button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Button type="button" size="icon-xs" variant="outline" onClick={() => setQty(item.id, -1)}>
-                        <Minus className="size-3" />
-                      </Button>
-                      <span className="w-5 text-center text-sm font-semibold">{qty}</span>
-                      <Button type="button" size="icon-xs" onClick={() => setQty(item.id, 1)}>
-                        <Plus className="size-3" />
-                      </Button>
-                    </div>
+                    <Input
+                      value={instructions}
+                      onChange={(e) => setInstructions(item.id, e.target.value)}
+                      placeholder="Cooking preference (optional, e.g. less spicy)"
+                      maxLength={200}
+                    />
                   </div>
+                ))}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="cust-name">Your name *</Label>
                   <Input
-                    value={instructions}
-                    onChange={(e) => setInstructions(item.id, e.target.value)}
-                    placeholder="Cooking preference (optional, e.g. less spicy)"
-                    maxLength={200}
+                    id="cust-name"
+                    required
+                    placeholder="e.g. Raja"
+                    value={customerName}
+                    onChange={(e) => {
+                      resetIdempotencyKey()
+                      setFormError(null)
+                      setCustomerName(e.target.value)
+                    }}
+                    maxLength={80}
                   />
                 </div>
-              ))}
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="cust-name">Your name *</Label>
-                <Input
-                  id="cust-name"
-                  required
-                  placeholder="e.g. Raja"
-                  value={customerName}
-                  onChange={(e) => {
-                    resetIdempotencyKey()
-                    setFormError(null)
-                    setCustomerName(e.target.value)
-                  }}
-                  maxLength={80}
-                />
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="cust-phone">Mobile number *</Label>
+                  <Input
+                    id="cust-phone"
+                    type="tel"
+                    inputMode="tel"
+                    required
+                    placeholder="e.g. 9876543210"
+                    value={customerPhone}
+                    onChange={(e) => {
+                      resetIdempotencyKey()
+                      setFormError(null)
+                      setCustomerPhone(e.target.value)
+                    }}
+                    maxLength={20}
+                  />
+                </div>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="cust-phone">Mobile number *</Label>
-                <Input
-                  id="cust-phone"
-                  type="tel"
-                  inputMode="tel"
-                  required
-                  placeholder="e.g. 9876543210"
-                  value={customerPhone}
+                <Label htmlFor="cust-notes">Order note (optional)</Label>
+                <Textarea
+                  id="cust-notes"
+                  value={notes}
                   onChange={(e) => {
                     resetIdempotencyKey()
-                    setFormError(null)
-                    setCustomerPhone(e.target.value)
+                    setNotes(e.target.value)
                   }}
-                  maxLength={20}
+                  rows={2}
+                  maxLength={300}
                 />
               </div>
+              {formError && (
+                <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                  {formError}
+                </p>
+              )}
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cust-notes">Order note (optional)</Label>
-              <Textarea
-                id="cust-notes"
-                value={notes}
-                onChange={(e) => {
-                  resetIdempotencyKey()
-                  setNotes(e.target.value)
-                }}
-                rows={2}
-                maxLength={300}
-              />
-            </div>
-            {formError && (
-              <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                {formError}
-              </p>
-            )}
 
-            <dl className="flex flex-col gap-1 border-t pt-3 text-sm">
-              <div className="flex justify-between"><dt>Subtotal</dt><dd>{money(subtotal)}</dd></div>
-              <div className="flex justify-between text-muted-foreground"><dt>GST ({menu.restaurant.gst_rate}%)</dt><dd>{money(gst)}</dd></div>
-              <div className="flex justify-between text-base font-bold"><dt>Total</dt><dd>{money(total)}</dd></div>
-            </dl>
-
-            <DialogFooter>
+            <DialogFooter className="shrink-0 flex-col gap-3 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-col sm:p-4">
+              <dl className="flex w-full flex-col gap-1 text-sm">
+                <div className="flex justify-between"><dt>Subtotal</dt><dd>{money(subtotal)}</dd></div>
+                <div className="flex justify-between text-muted-foreground"><dt>GST ({menu.restaurant.gst_rate}%)</dt><dd>{money(gst)}</dd></div>
+                <div className="flex justify-between text-base font-bold"><dt>Total</dt><dd>{money(total)}</dd></div>
+              </dl>
               <Button type="submit" size="lg" className="w-full" disabled={submitting || isOccupied || cartLines.length === 0}>
                 {submitting ? 'Sending to kitchen...' : `Place order · ${money(total)}`}
               </Button>
